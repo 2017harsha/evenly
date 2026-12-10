@@ -59,16 +59,15 @@ export function computeSplit(lines, total) {
   const problems = [];
   for (const line of lines) {
     const p = lineProblem(line);
-    if (p) problems.push(`“${(line.name || '').trim() || 'A line'}” ${p}.`);
+    const name = (line.name || '').trim();
+    if (p) problems.push(`${name ? `“${name}”` : line.kind === 'charge' ? 'A tax or tip' : 'An item'} ${p}.`);
   }
   const linesTotal = lines.reduce((a, l) => a + (l.amount || 0), 0);
-  if (!lines.length) problems.push('Add at least one line.');
+  if (!lines.length) problems.push('Add at least one item.');
   if (!Number.isInteger(total) || total <= 0) problems.push('Add the bill total.');
   else if (linesTotal !== total) {
     const gap = total - linesTotal;
-    problems.push(gap > 0
-      ? `The lines are ${rupees(gap)} short of the bill total.`
-      : `The lines are ${rupees(-gap)} more than the bill total.`);
+    problems.push(`Everything listed adds up to ${rupees(linesTotal)}, but the bill total is ${rupees(total)}. That's ${rupees(Math.abs(gap))} too ${gap > 0 ? 'little' : 'much'}.`);
   }
   if (problems.length) return { ok: false, problems, linesTotal, shares: [] };
 

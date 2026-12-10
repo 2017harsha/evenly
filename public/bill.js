@@ -115,6 +115,14 @@ export function billScreen({ group, existing, startWithScan, onSaved }) {
     } else {
       const shown = r.problems.slice(0, 3);
       summary.replaceChildren(h('b', {}, 'Before you can share'), ...shown.map((p) => h('p', {}, p)), r.problems.length > 3 ? h('p', {}, `And ${r.problems.length - 3} more.`) : '');
+      // Only the total is left to sort out: say how, and offer the usual fix for an added tip.
+      if (r.problems.length === 1 && bill > 0 && r.linesTotal > bill) {
+        summary.append(
+          h('p', {}, "Check the prices above. If they're right, for example because you added a tip, update the total."),
+          h('button', { type: 'button', onclick: () => { total.value = fromPaise(r.linesTotal); dirty = true; autoTotal = false; review(); } }, `Change bill total to ${rupees(r.linesTotal)}`));
+      } else if (r.problems.length === 1 && bill > 0 && r.linesTotal < bill) {
+        summary.append(h('p', {}, 'Is an item, tax or tip missing? Add it above, or correct the bill total.'));
+      }
     }
     return r;
   }

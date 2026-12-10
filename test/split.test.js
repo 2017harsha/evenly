@@ -36,8 +36,8 @@ test('covering dessert moves its cost to the person who treats', () => {
 test('sharing is blocked until every line is assigned and the total matches', () => {
   const lines = [one('Tea', 50, 'sam'), { name: 'Cake', amount: 10000, kind: 'item', split: { mode: 'equal', people: [] } }];
   assert.match(computeSplit(lines, 15000).problems[0], /Cake.*not assigned/);
-  assert.match(computeSplit([one('Tea', 50, 'sam')], 6000).problems[0], /₹10 short/);
-  assert.match(computeSplit([one('Tea', 50, 'sam')], 4000).problems[0], /₹10 more/);
+  assert.match(computeSplit([one('Tea', 50, 'sam')], 6000).problems[0], /adds up to ₹50, but the bill total is ₹60\. That's ₹10 too little/);
+  assert.match(computeSplit([one('Tea', 50, 'sam')], 4000).problems[0], /adds up to ₹50, but the bill total is ₹40\. That's ₹10 too much/);
   assert.match(computeSplit([{ name: 'Cab', amount: 30000, kind: 'item', split: { mode: 'custom', amounts: { sam: 10000, dev: 10000 } } }], 30000).problems[0], /adding up to ₹200/);
 });
 
