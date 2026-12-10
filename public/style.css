@@ -30,7 +30,7 @@ button:disabled { opacity: .55; cursor: default; }
 .plain { border: 0; background: none; color: var(--green-dark); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 8px 4px; font-size: 15px; width: auto; }
 .plain.left { align-self: flex-start; padding-left: 0; }
 :focus-visible { outline: 3px solid #7cc7a8; outline-offset: 2px; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 
 form { display: flex; flex-direction: column; gap: 16px; }
 label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
@@ -39,6 +39,8 @@ input:not([type=checkbox]):not([type=radio]), textarea, select {
   font: inherit; font-size: 16px; color: var(--ink); background: #fff; border: 1px solid var(--edge); border-radius: 12px;
   min-height: 48px; padding: 10px 12px; width: 100%; min-width: 0;
 }
+/* iPhones give date boxes a fixed width of their own unless this is off. */
+input[type=date] { -webkit-appearance: none; appearance: none; }
 textarea { min-height: 76px; resize: vertical; }
 input[type=checkbox], input[type=radio] { width: 22px; height: 22px; accent-color: var(--green); flex: none; margin: 0; }
 label.check { display: flex; gap: 12px; align-items: center; min-height: 48px; font-size: 15px; padding: 4px 0; }
