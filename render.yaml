@@ -1,0 +1,25 @@
+# Render reads this file and sets up the site. Values marked "sync: false" are
+# typed into Render's own page, never saved in this file.
+services:
+  - type: web
+    name: evenly
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: NODE_VERSION, value: 26.15.0 }
+      - { key: DATABASE_URL, sync: false }
+      - { key: APP_SECRET, generateValue: true }
+      - { key: ADMIN_KEY, generateValue: true }
+      - { key: EXCLUDED_PHONES, sync: false }
+      - { key: AI_PROVIDER, sync: false } # claude, gemini, openai or groq; blank means claude
+      - { key: ANTHROPIC_API_KEY, sync: false }
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: GEMINI_MODEL, sync: false }
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: OPENAI_MODEL, sync: false }
+      - { key: GROQ_API_KEY, sync: false }

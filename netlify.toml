@@ -1,0 +1,42 @@
+# Netlify reads this file. Render ignores it and reads render.yaml instead.
+# Keys and passwords are typed into Netlify's own page, never saved in this file.
+
+[build]
+  command = "echo Evenly needs no build step"
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["express", "pg"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# Personal links
+[[redirects]]
+  from = "/p/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# Every other address is a screen inside the app
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# The same protections server/app.js sets on Render
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    Strict-Transport-Security = "max-age=31536000"
