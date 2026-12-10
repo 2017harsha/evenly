@@ -35,6 +35,11 @@ const phoneField = () => h('input', { name: 'phone', type: 'tel', inputmode: 'te
 const remindBox = () => check('If I forget to pay, Evenly may remind me privately on WhatsApp (twice at most, never at night).', { name: 'remindOk' });
 const PHONE_HINT = 'Never shown to anyone in the group.';
 
+// What to do now, and the way out, so no screen is a dead end.
+const nextCard = (...content) => h('section', { class: 'next', 'aria-label': "What's next" }, h('h2', {}, "What's next"), content);
+const homeButton = () => h('a', { class: 'btn', href: '/', 'data-link': '' }, 'Back to home');
+const wayBack = (group) => h('nav', { class: 'stack', 'aria-label': 'Go back' }, h('a', { class: 'btn', href: `/g/${group.code}`, 'data-link': '' }, `Back to ${group.name}`), homeButton());
+
 // ---- home and new group ----
 async function home() {
   const { groups } = await api('GET', '/me');
@@ -109,6 +114,18 @@ function addFriend(group) {
   }));
 }
 
+function groupNext(group) {
+  const url = (e) => `/g/${group.code}/${e.id}`;
+  const open = (e, label) => h('a', { class: 'btn', href: url(e), 'data-link': '' }, label);
+  const toPay = group.paidByOthers.find((e) => e.status === 'open');
+  if (toPay) return nextCard(h('p', {}, `You owe ${toPay.payer} ${rupees(toPay.amount)} for ${toPay.title}.`), open(toPay, 'See my share and pay'));
+  const reply = group.paidByMe.find((e) => e.needs_me > 0);
+  if (reply) return nextCard(h('p', {}, `${reply.needs_me === 1 ? 'A friend needs' : `${reply.needs_me} friends need`} your reply about ${reply.title}.`), open(reply, 'Open and reply'));
+  const waiting = group.paidByMe.find((e) => e.waiting > 0);
+  if (waiting) return nextCard(h('p', {}, `You're waiting to get ${rupees(waiting.waiting)} back for ${waiting.title}. Check who has paid, or send the link again.`), open(waiting, 'See who has paid'));
+  return null;
+}
+
 function groupHome(group) {
   refreshable = true;
   const url = `/g/${group.code}`;
@@ -123,6 +140,7 @@ function groupHome(group) {
 
   show(group.name, group,
     h('div', { class: 'head' }, h('h1', {}, group.name), h('p', { class: 'muted' }, `${group.members.length} ${group.members.length === 1 ? 'person' : 'people'} · you're ${group.me.name}${group.isTest ? ' · test group' : ''}`)),
+    groupNext(group),
     group.members.length === 1
       ? h('button', { class: 'primary', onclick: () => addFriend(group) }, 'Add a friend')
       : [group.canScan && h('a', { class: 'btn primary', href: `${url}/scan`, 'data-link': '' }, 'Scan a bill'),
@@ -143,7 +161,8 @@ function groupHome(group) {
       form('Save UPI ID', [field('Your UPI ID', h('input', { name: 'upiId', value: group.me.upiId || '', placeholder: 'name@bank', autocapitalize: 'none', autocomplete: 'off', required: true }), 'Friends you paid for use it to pay you back.')], async (f) => { await api('POST', `/groups/${group.code}/settings`, { upiId: f.elements.upiId.value }); toast('Saved'); }),
       check('Evenly may remind me privately on WhatsApp', { checked: group.me.remindOk, onchange: async (e) => { const b = e.target; try { await api('POST', `/groups/${group.code}/settings`, { remindOk: b.checked }); toast('Saved'); } catch (err) { b.checked = !b.checked; toast(err.message); } } }),
       h('button', { onclick: act(async () => { const { link } = await api('GET', `/groups/${group.code}/my-link`); await copy(link, 'Copied. Keep it to yourself: it opens Evenly as you.'); }) }, 'Copy my personal link'),
-      h('p', { class: 'muted' }, 'Use it to open this group on another phone. Anyone who has it can act as you.'))));
+      h('p', { class: 'muted' }, 'Use it to open this group on another phone. Anyone who has it can act as you.'))),
+    homeButton());
 }
 
 // ---- a friend's share ----
@@ -180,7 +199,8 @@ function friendShare(e) {
     s.status === 'paid' && h('button', { class: 'plain', onclick: act(async () => { await post('undo-paid'); await route(); }) }, "I haven't paid yet, undo"),
     s.question && h('div', { class: 'card' }, h('p', { class: 'muted' }, `You asked ${payer.name}`), h('p', { class: 'quote' }, s.question), s.answer ? [h('p', { class: 'muted' }, `${payer.name} replied`), h('p', { class: 'quote' }, s.answer)] : h('p', { class: 'muted' }, 'No reply yet.')),
     s.status === 'open' && (!s.question || s.answer) && h('button', { class: 'plain', onclick: ask }, `Something's off? Ask ${payer.name} privately`),
-    h('p', { class: 'muted' }, `Only you and ${payer.name} can see this amount.`));
+    h('p', { class: 'muted' }, `Only you and ${payer.name} can see this amount.`),
+    wayBack(e.group));
 }
 
 // ---- the payer's tracker ----
@@ -229,16 +249,30 @@ function payerTracker(e, justSaved) {
     h('button', { class: 'plain', onclick: () => copy(shareMessage(e), 'Message copied') }, 'Copy the message'),
     h('p', { class: 'muted' }, 'No amounts go into the group chat. Each friend sees only their own share.'));
 
+  const needsReply = e.shares.filter((s) => s.status === 'paid' || (s.status === 'open' && s.question && !s.answer));
+  const unpaid = e.shares.filter((s) => s.status === 'open');
+  const next = needsReply.length ? nextCard(h('p', {}, needsReply[0].status === 'paid'
+    ? `${needsReply[0].name} says they've paid. Check your UPI app, then tap “Received” below.`
+    : `${needsReply[0].name} has a question about their share. Reply or fix the split below.`))
+    : unpaid.length ? nextCard(h('ol', {},
+      h('li', {}, justSaved ? 'Send the message above to your friends.' : 'Friends open your link, tap their name and pay you by UPI.'),
+      justSaved && h('li', {}, 'They tap their name, see their share and pay you by UPI.'),
+      h('li', {}, 'Come back here to see who says they\'ve paid, and tap “Received” once the money is in your account.')),
+    h('p', { class: 'muted' }, "You can close Evenly now. It won't alert you, so check back in a day or so."))
+      : nextCard(h('p', {}, 'All done. There\'s nothing left to collect for this bill.'));
+
   show(e.title, e.group,
     h('div', { class: 'head' }, h('h1', {}, e.title), h('p', { class: 'muted' }, `You paid ${rupees(e.total)} on ${day(e.date)} · your share ${rupees(e.myShare)}`)),
     justSaved && inviteCard,
+    next,
     h('div', { class: 'hero' }, h('p', {}, 'Back with you'), h('p', {}, h('span', { class: 'amount' }, rupees(e.back)), ` of ${rupees(e.owed)}`), h('progress', { max: e.owed || 1, value: e.owed ? e.back : 1, 'aria-label': `${rupees(e.back)} of ${rupees(e.owed)} back` })),
     e.shares.map((s) => h('section', { class: `card${s.status === 'paid' || (s.status === 'open' && s.question && !s.answer) ? ' act' : ''}`, 'aria-label': s.name },
       h('div', { class: 'top-line' }, h('b', {}, s.name), h('b', { class: 'amount' }, rupees(s.amount))), h('p', { class: 'muted' }, note(s)), actions(s))),
     !justSaved && h('details', {}, h('summary', {}, 'Share this bill again'), inviteCard),
     h('div', { class: 'pair' },
       h('a', { class: 'btn', href: `/g/${e.group.code}/${e.id}/edit`, 'data-link': '' }, 'Change the bill'),
-      h('button', { onclick: () => sheet('Remove this bill?', (close) => h('div', { class: 'stack' }, h('p', {}, 'Friends will no longer see a share for it. This can\'t be undone.'), h('button', { class: 'primary', onclick: act(async () => { await api('DELETE', `/expenses/${e.id}`); close(); await go(`/g/${e.group.code}`, true); }) }, 'Remove bill'))) }, 'Remove')));
+      h('button', { onclick: () => sheet('Remove this bill?', (close) => h('div', { class: 'stack' }, h('p', {}, 'Friends will no longer see a share for it. This can\'t be undone.'), h('button', { class: 'primary', onclick: act(async () => { await api('DELETE', `/expenses/${e.id}`); close(); await go(`/g/${e.group.code}`, true); }) }, 'Remove bill'))) }, 'Remove')),
+    wayBack(e.group));
 }
 
 // ---- scoreboard, for whoever runs Evenly ----
@@ -280,7 +314,7 @@ async function route() {
     if (e.role === 'payer' && edit) return show('Change the bill', group, billScreen({ group, existing: e, onSaved: (id) => { toast('Saved. Friends see the new split.'); go(`/g/${code}/${id}`, true); } }));
     if (e.role === 'payer') return payerTracker(e, params.has('new'));
     if (e.role === 'friend') return friendShare(e);
-    return show(e.title, e.group, h('h1', {}, e.title), h('p', {}, `${e.payer.name} paid for this, and you're not part of the split. Nothing to pay.`));
+    return show(e.title, e.group, h('h1', {}, e.title), h('p', {}, `${e.payer.name} paid for this, and you're not part of the split. Nothing to pay.`), wayBack(e.group));
   } catch (err) {
     if (mine !== latest) return undefined;
     return show('', null, h('h1', {}, "That didn't work"), h('p', {}, err.message), h('button', { onclick: () => route() }, 'Try again'), h('a', { href: '/', 'data-link': '' }, 'Go to the start'));
