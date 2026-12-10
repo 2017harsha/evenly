@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import express from 'express';
-import { computeSplit } from '../public/split.js';
+import { computeSplit, rupees } from '../public/split.js';
 import { scanBill, ScanError } from './ai.js';
 import { scoreboard } from './metrics.js';
 import { nextReminder, runReminders } from './reminders.js';
@@ -337,7 +337,11 @@ export function createApp({ db, config, messenger = null, now = () => new Date()
         const s = next.get(o.member_id) || { memberId: o.member_id, amount: 0, rows: [] };
         next.delete(o.member_id);
         if (['paid', 'settled', 'written_off'].includes(o.status)) {
-          if (s.amount !== o.amount) fail(409, `${members.find((m) => m.id === o.member_id).name}'s share is already paid or closed, so this change can't alter it. Undo that first.`);
+          if (s.amount !== o.amount) {
+            const { name } = members.find((m) => m.id === o.member_id);
+            const why = { paid: `${name} says they've already paid ${rupees(o.amount)}`, settled: `${name} has already paid ${rupees(o.amount)}`, written_off: `You let ${name}'s ${rupees(o.amount)} go` }[o.status];
+            fail(409, `${why}, so their share can't change to ${rupees(s.amount)}. Forgot an item? Add it as a new bill instead.`);
+          }
           await q('UPDATE shares SET rows = $2::jsonb WHERE id = $1', [o.id, JSON.stringify(s.rows)]);
           continue;
         }

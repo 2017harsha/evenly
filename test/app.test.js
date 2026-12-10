@@ -142,7 +142,9 @@ test('a question pauses things, and fixing the split updates the share', async (
   assert.equal(updated.answer, 'The split was updated.');
   assert.equal((await people.Meera.post(`/api/shares/${meera.id}/paid`, { amount: 50000 })).status, 409, "can't confirm an old amount");
   await people.Meera.post(`/api/shares/${meera.id}/paid`, { amount: 30000 });
-  assert.equal((await people.Kiran.put(`/api/expenses/${id}`, bill(ids, ['Meera', 'Sam'], 1000))).status, 409, "can't change a share that was paid");
+  const refused = await people.Kiran.put(`/api/expenses/${id}`, bill(ids, ['Meera', 'Sam'], 1000));
+  assert.equal(refused.status, 409, "can't change a share that was paid");
+  assert.match(refused.body.error, /already paid ₹.* can't change to ₹500\. .*new bill/);
 });
 
 test('reminders: 12 hours and day 3, at most 2, never at night, only with consent', async () => {

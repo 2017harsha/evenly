@@ -195,8 +195,11 @@ export function billScreen({ group, existing, startWithScan, onSaved }) {
   const leaving = (e) => { if (dirty) e.preventDefault(); };
   window.addEventListener('beforeunload', leaving);
 
+  // Say up front whose share is fixed, not after the changes have been typed in.
+  const fixed = (existing?.shares || []).filter((s) => ['paid', 'settled', 'written_off'].includes(s.status)).map((s) => s.name);
   const screen = [
     h('div', { class: 'head' }, h('h1', {}, existing ? 'Change the bill' : 'Add a bill you paid')),
+    fixed.length > 0 && h('div', { class: 'note' }, `${new Intl.ListFormat('en-IN').format(fixed)}: already paid or closed, so ${fixed.length === 1 ? 'this share' : 'these shares'} can't change. Forgot an item? `, h('a', { href: `/g/${group.code}/add`, 'data-link': '' }, 'Add it as a new bill'), '.'),
     group.canScan && !existing && h('div', { class: 'stack' }, scanButton, picker, scanNote, h('p', { class: 'muted' }, `The photo goes to ${group.scanProvider} to be read. Evenly doesn't keep it, and no names are sent.`)),
     form(existing ? 'Save changes' : 'Create and share', [
       field('What was it for?', title),

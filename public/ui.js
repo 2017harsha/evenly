@@ -29,6 +29,9 @@ export async function api(method, url, body) {
 let timer;
 export function toast(message) {
   const el = document.getElementById('toast');
+  // An open sheet covers the rest of the page, so the message has to be inside it.
+  const home = document.querySelector('dialog[open]') || document.body;
+  if (el.parentNode !== home) home.append(el);
   el.textContent = message;
   clearTimeout(timer);
   timer = setTimeout(() => { el.textContent = ''; }, 4500);
@@ -64,11 +67,15 @@ export function form(submitLabel, fields, onsubmit) {
   }, fields, error, button);
 }
 
-export function sheet(title, build) {
+export function sheet(title, build, closeLabel = 'Cancel') {
   const dialog = h('dialog', { 'aria-label': title });
   const close = () => dialog.close();
-  dialog.append(h('div', { class: 'stack' }, h('h1', {}, title), build(close), h('button', { type: 'button', class: 'plain', onclick: close }, 'Cancel')));
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.append(h('div', { class: 'stack' }, h('h1', {}, title), build(close), h('button', { type: 'button', class: 'plain', onclick: close }, closeLabel)));
+  dialog.addEventListener('close', () => {
+    const el = document.getElementById('toast');
+    if (dialog.contains(el)) document.body.append(el);
+    dialog.remove();
+  });
   dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
   document.body.append(dialog);
   dialog.showModal();

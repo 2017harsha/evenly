@@ -249,6 +249,12 @@ function payerTracker(e, justSaved) {
     h('button', { class: 'plain', onclick: () => copy(shareMessage(e), 'Message copied') }, 'Copy the message'),
     h('p', { class: 'muted' }, 'No amounts go into the group chat. Each friend sees only their own share.'));
 
+  const paid = e.shares.find((s) => s.status === 'paid' || s.status === 'settled');
+  const remove = () => (paid
+    ? sheet("This bill can't be removed", () => h('div', { class: 'stack' },
+      h('p', {}, paid.status === 'settled' ? `You've confirmed getting ${rupees(paid.amount)} from ${paid.name}, so the bill stays on record for both of you.` : `${paid.name} says they've paid you ${rupees(paid.amount)}, so the bill stays on record for both of you.`),
+      h('p', { class: 'muted' }, `Not actually paid? Close this, then tap ${paid.status === 'paid' ? '“Can\'t find it”' : paid.payerOnly ? '“Undo”' : '“Undo” and then “Can\'t find it”'} under ${paid.name}'s name. After that you can remove the bill.`)), 'Close')
+    : sheet('Remove this bill?', (close) => h('div', { class: 'stack' }, h('p', {}, 'Friends will no longer see a share for it. This can\'t be undone.'), h('button', { class: 'primary', onclick: act(async () => { await api('DELETE', `/expenses/${e.id}`); close(); await go(`/g/${e.group.code}`, true); toast('Bill removed'); }) }, 'Remove bill'))));
   const needsReply = e.shares.filter((s) => s.status === 'paid' || (s.status === 'open' && s.question && !s.answer));
   const unpaid = e.shares.filter((s) => s.status === 'open');
   const next = needsReply.length ? nextCard(h('p', {}, needsReply[0].status === 'paid'
@@ -271,7 +277,7 @@ function payerTracker(e, justSaved) {
     !justSaved && h('details', {}, h('summary', {}, 'Share this bill again'), inviteCard),
     h('div', { class: 'pair' },
       h('a', { class: 'btn', href: `/g/${e.group.code}/${e.id}/edit`, 'data-link': '' }, 'Change the bill'),
-      h('button', { onclick: () => sheet('Remove this bill?', (close) => h('div', { class: 'stack' }, h('p', {}, 'Friends will no longer see a share for it. This can\'t be undone.'), h('button', { class: 'primary', onclick: act(async () => { await api('DELETE', `/expenses/${e.id}`); close(); await go(`/g/${e.group.code}`, true); }) }, 'Remove bill'))) }, 'Remove')),
+      h('button', { onclick: remove }, 'Remove')),
     wayBack(e.group));
 }
 
