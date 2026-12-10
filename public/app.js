@@ -1,6 +1,7 @@
 // Screens and navigation.
 
 import { billScreen } from './bill.js';
+import { installButton, openWithLink } from './install.js';
 import { rupees } from './split.js';
 import { act, api, check, copy, day, field, form, h, sheet, toast, when, whatsapp } from './ui.js';
 
@@ -49,7 +50,9 @@ async function home() {
       h('p', {}, 'Log the bill once. Each friend privately sees their own share and pays you by UPI. Nothing to install.')),
     old && h('p', { class: 'note' }, 'That personal link no longer works. Open your group link and tap your name.'),
     h('a', { class: 'btn primary', href: '/new', 'data-link': '' }, 'Start a group'),
-    groups.length > 0 && h('div', { class: 'stack' }, h('h2', {}, 'Your groups'), h('ul', { class: 'list' }, groups.map((g) => h('li', {}, h('a', { class: 'item', href: `/g/${g.code}`, 'data-link': '' }, h('span', {}, h('b', {}, g.name), h('small', {}, `You're ${g.me}`)), h('span', { class: 'go' }, 'Open')))))));
+    groups.length > 0 && h('div', { class: 'stack' }, h('h2', {}, 'Your groups'), h('ul', { class: 'list' }, groups.map((g) => h('li', {}, h('a', { class: 'item', href: `/g/${g.code}`, 'data-link': '' }, h('span', {}, h('b', {}, g.name), h('small', {}, `You're ${g.me}`)), h('span', { class: 'go' }, 'Open')))))),
+    openWithLink(groups.length > 0),
+    installButton());
 }
 
 function newGroup() {
