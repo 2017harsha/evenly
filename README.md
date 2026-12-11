@@ -8,7 +8,7 @@ Log a shared bill once. Each friend privately sees their own share, pays by UPI 
 
 Double-click `start-evenly.cmd`, then open http://localhost:3000.
 
-Without `DATABASE_URL` in `.env`, data is kept in `data/`. Delete that folder to start again. With `DATABASE_URL` set, Evenly uses that database instead. If it is the live one, anything made here shows up on the live site, so tick “This is only a test group”.
+Without `DATABASE_URL` in `.env`, data is kept in `data/`. Delete that folder to start again. With `DATABASE_URL` set, Evenly uses that database instead. If it is the live one, anything made here shows up on the live site, so add your own phone number to `EXCLUDED_PHONES`. Groups made only by excluded numbers never count in the scoreboard.
 
 With Node.js 22.9 or later installed, you can also use `npm ci`, `npm start` and `npm test`.
 

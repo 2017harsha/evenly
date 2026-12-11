@@ -77,10 +77,9 @@ function newGroup() {
       field('Your name', h('input', { name: 'myName', maxlength: '30', required: true, autocomplete: 'given-name' }), 'The name your friends know you by.'),
       field('Your phone number', phoneField(), PHONE_HINT),
       h('div', { class: 'stack' }, h('h2', {}, "Who's in it?"), list, h('div', { class: 'row' }, input, h('button', { type: 'button', onclick: add }, 'Add')), h('p', { class: 'muted' }, 'They can join later from a link. You can add more people any time.')),
-      check('This is only a test group', { name: 'isTest' }),
     ], async (f) => {
       if (input.value.trim()) add();
-      const { code } = await api('POST', '/groups', { name: f.elements.name.value, myName: f.elements.myName.value, phone: f.elements.phone.value, friends, isTest: f.elements.isTest.checked });
+      const { code } = await api('POST', '/groups', { name: f.elements.name.value, myName: f.elements.myName.value, phone: f.elements.phone.value, friends });
       await go(`/g/${code}`, true);
     }));
 }
